@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import Pagination from '@/app/components/Pagination';
 import SearchBar from '@/app/components/SearchBar';
 import CategoryFilter from '@/app/components/CategoryFilter';
@@ -140,7 +141,12 @@ export default function Products() {
                                                 {product.sku || '-'}
                                             </td>
                                             <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                                                {product.name}
+                                                <Link
+                                                    href={`/products/${product.id}`}
+                                                    className="hover:text-blue-600 hover:underline"
+                                                >
+                                                    {product.name}
+                                                </Link>
                                             </td>
                                             <td className="px-6 py-4 text-sm text-right font-semibold text-gray-900">
                                                 ${Number(product.price).toFixed(2)}
