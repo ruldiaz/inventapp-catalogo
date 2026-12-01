@@ -1,35 +1,58 @@
 import { sql } from '@/lib/db';
+import { PAGINATION, SEARCH } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 
-// Forzar que esta API sea dinámica (no estática)
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
     try {
         const searchParams = request.nextUrl.searchParams;
-        const page = parseInt(searchParams.get('page') || '1');
-        const limit = parseInt(searchParams.get('limit') || '20');
-        const search = searchParams.get('search') || '';
+
+        // Validación de parámetros
+        const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1);
+        const limit = Math.min(
+            PAGINATION.MAX_LIMIT,
+            Math.max(1, parseInt(searchParams.get('limit') || String(PAGINATION.DEFAULT_LIMIT)) || PAGINATION.DEFAULT_LIMIT)
+        );
+        const search = (searchParams.get('search') || '').slice(0, SEARCH.MAX_QUERY_LENGTH);
+        const category = searchParams.get('category') || '';
         const offset = (page - 1) * limit;
 
         let products;
         let totalResult;
 
-        if (search.trim()) {
+        const hasSearch = search.trim().length > 0;
+        const hasCategory = category.trim().length > 0;
+
+        if (hasSearch && hasCategory) {
             const searchTerm = `%${search.trim()}%`;
-            
+
             products = await sql`
                 SELECT
-                    id,
-                    sku,
-                    name,
-                    price,
-                    stock,
-                    category,
-                    brand,
-                    image,
-                    description
+                    id, sku, name, price, stock, category, brand, image, description
+                FROM public."Product"
+                WHERE "includeInCatalog" = true
+                    AND (name ILIKE ${searchTerm} OR sku ILIKE ${searchTerm})
+                    AND category = ${category.trim()}
+                ORDER BY name
+                LIMIT ${limit}
+                OFFSET ${offset}
+            `;
+
+            totalResult = await sql`
+                SELECT COUNT(*) as total
+                FROM public."Product"
+                WHERE "includeInCatalog" = true
+                    AND (name ILIKE ${searchTerm} OR sku ILIKE ${searchTerm})
+                    AND category = ${category.trim()}
+            `;
+        } else if (hasSearch) {
+            const searchTerm = `%${search.trim()}%`;
+
+            products = await sql`
+                SELECT
+                    id, sku, name, price, stock, category, brand, image, description
                 FROM public."Product"
                 WHERE "includeInCatalog" = true
                     AND (name ILIKE ${searchTerm} OR sku ILIKE ${searchTerm})
@@ -44,18 +67,28 @@ export async function GET(request: NextRequest) {
                 WHERE "includeInCatalog" = true
                     AND (name ILIKE ${searchTerm} OR sku ILIKE ${searchTerm})
             `;
+        } else if (hasCategory) {
+            products = await sql`
+                SELECT
+                    id, sku, name, price, stock, category, brand, image, description
+                FROM public."Product"
+                WHERE "includeInCatalog" = true
+                    AND category = ${category.trim()}
+                ORDER BY name
+                LIMIT ${limit}
+                OFFSET ${offset}
+            `;
+
+            totalResult = await sql`
+                SELECT COUNT(*) as total
+                FROM public."Product"
+                WHERE "includeInCatalog" = true
+                    AND category = ${category.trim()}
+            `;
         } else {
             products = await sql`
                 SELECT
-                    id,
-                    sku,
-                    name,
-                    price,
-                    stock,
-                    category,
-                    brand,
-                    image,
-                    description
+                    id, sku, name, price, stock, category, brand, image, description
                 FROM public."Product"
                 WHERE "includeInCatalog" = true
                 ORDER BY name
@@ -83,6 +116,10 @@ export async function GET(request: NextRequest) {
                 totalPages,
                 hasNext: page < totalPages,
                 hasPrev: page > 1
+            }
+        }, {
+            headers: {
+                'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
             }
         });
 

@@ -2,15 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
-
-interface ProductSuggestion {
-    id: string;
-    sku: string;
-    name: string;
-    price: number;
-    stock: number;
-    image: string | null;
-}
+import type { ProductSuggestion } from '@/lib/types';
+import { SEARCH } from '@/lib/constants';
 
 interface SearchBarProps {
     onSearch: (term: string) => void;
@@ -25,23 +18,37 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
     const [selectedIndex, setSelectedIndex] = useState(-1);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
     const fetchSuggestions = useCallback(async (query: string) => {
-        if (query.trim().length < 2) {
+        if (query.trim().length < SEARCH.MIN_QUERY_LENGTH) {
             setSuggestions([]);
             setShowSuggestions(false);
             return;
         }
 
+        // Cancelar request anterior
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+        }
+
+        abortControllerRef.current = new AbortController();
         setLoading(true);
+
         try {
-            const response = await fetch(`/api/products/suggestions?q=${encodeURIComponent(query)}`);
+            const response = await fetch(
+                `/api/products/suggestions?q=${encodeURIComponent(query)}`,
+                { signal: abortControllerRef.current.signal }
+            );
             const result = await response.json();
             if (result.success) {
                 setSuggestions(result.data);
                 setShowSuggestions(result.data.length > 0);
             }
         } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
+                return; // Ignorar errores de cancelación
+            }
             console.error('Error al obtener sugerencias:', error);
         } finally {
             setLoading(false);
@@ -55,7 +62,7 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
 
         debounceTimer.current = setTimeout(() => {
             fetchSuggestions(inputValue);
-        }, 300);
+        }, SEARCH.DEBOUNCE_MS);
 
         return () => {
             if (debounceTimer.current) {
@@ -71,7 +78,12 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+            }
+        };
     }, []);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -93,7 +105,7 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setSelectedIndex((prev) => 
+            setSelectedIndex((prev) =>
                 prev < suggestions.length - 1 ? prev + 1 : prev
             );
         } else if (e.key === 'ArrowUp') {
@@ -153,8 +165,11 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
                             type="button"
                             onClick={handleClear}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                            aria-label="Limpiar búsqueda"
                         >
-                            ✕
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
                         </button>
                     )}
                 </div>
@@ -219,7 +234,7 @@ export default function SearchBar({ onSearch, initialValue = '' }: SearchBarProp
             )}
 
             {/* Mensaje de no resultados */}
-            {showSuggestions && inputValue.trim().length >= 2 && suggestions.length === 0 && !loading && (
+            {showSuggestions && inputValue.trim().length >= SEARCH.MIN_QUERY_LENGTH && suggestions.length === 0 && !loading && (
                 <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500">
                     No se encontraron productos para &quot;{inputValue}&quot;
                 </div>

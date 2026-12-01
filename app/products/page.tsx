@@ -2,23 +2,44 @@
 
 import Pagination from '@/app/components/Pagination';
 import SearchBar from '@/app/components/SearchBar';
+import CategoryFilter from '@/app/components/CategoryFilter';
 import { useProducts } from '@/app/hooks/useProducts';
+import type { Product } from '@/lib/types';
 
 export default function Products() {
     const {
         products,
         pagination,
         loading,
+        error,
         currentPage,
         searchTerm,
+        selectedCategory,
         handlePageChange,
-        handleSearch
+        handleSearch,
+        handleCategoryChange
     } = useProducts();
 
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
                 <div className="text-gray-500">Cargando productos...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="text-red-500 mb-4">{error}</div>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    >
+                        Reintentar
+                    </button>
+                </div>
             </div>
         );
     }
@@ -31,14 +52,22 @@ export default function Products() {
                     <h1 className="text-3xl font-bold text-gray-900">Catálogo de Productos</h1>
                     <p className="text-gray-600 mt-1">
                         {pagination?.total || 0} productos disponibles
+                        {selectedCategory && ` en "${selectedCategory}"`}
+                        {searchTerm && ` para "${searchTerm}"`}
                     </p>
                 </div>
 
-                {/* Buscador con sugerencias */}
-                <div className="mb-6">
-                    <SearchBar 
-                        onSearch={handleSearch} 
-                        initialValue={searchTerm}
+                {/* Filtros */}
+                <div className="mb-6 flex flex-col md:flex-row gap-4">
+                    <div className="flex-1">
+                        <SearchBar
+                            onSearch={handleSearch}
+                            initialValue={searchTerm}
+                        />
+                    </div>
+                    <CategoryFilter
+                        selectedCategory={selectedCategory}
+                        onCategoryChange={handleCategoryChange}
                     />
                 </div>
 
@@ -72,9 +101,11 @@ export default function Products() {
                                 {products.length === 0 ? (
                                     <tr>
                                         <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                                            {searchTerm ? (
+                                            {searchTerm || selectedCategory ? (
                                                 <>
-                                                    No se encontraron productos para &quot;{searchTerm}&quot;
+                                                    No se encontraron productos
+                                                    {searchTerm && ` para "${searchTerm}"`}
+                                                    {selectedCategory && ` en "${selectedCategory}"`}
                                                 </>
                                             ) : (
                                                 'No hay productos disponibles'
@@ -82,7 +113,7 @@ export default function Products() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    products.map((product) => (
+                                    products.map((product: Product) => (
                                         <tr
                                             key={product.id}
                                             className="hover:bg-gray-50 transition-colors duration-150"
