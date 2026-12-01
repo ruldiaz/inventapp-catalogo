@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Pagination from '@/app/components/Pagination';
 import Header from '@/app/components/landing/Header';
 import AddToCartButton from '@/app/components/shop/AddToCartButton';
+import ProductImage from '@/app/components/shop/ProductImage';
 import { useProducts } from '@/app/hooks/useProducts';
 import type { Product } from '@/lib/types';
 import { useState } from 'react';
@@ -204,11 +205,11 @@ export default function Products() {
                                 >
                                     {/* Image */}
                                     <Link href={`/products/${product.id}`} className="block h-48 bg-gray-100 flex items-center justify-center">
-                                        <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth={1.5} />
-                                            <circle cx="8.5" cy="8.5" r="1.5" strokeWidth={1.5} />
-                                            <path d="M21 15l-5-5L5 21" strokeWidth={1.5} />
-                                        </svg>
+                                        <ProductImage
+                                            sku={product.sku}
+                                            name={product.name}
+                                            size="medium"
+                                        />
                                     </Link>
                                     {/* Info */}
                                     <div className="p-5">
@@ -252,10 +253,12 @@ export default function Products() {
                                     key={product.id}
                                     className="bg-white rounded-xl border border-gray-200 p-4 flex gap-4 hover:shadow-md transition-shadow"
                                 >
-                                    <Link href={`/products/${product.id}`} className="w-24 h-24 bg-gray-100 rounded-lg flex-shrink-0 flex items-center justify-center">
-                                        <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth={1.5} />
-                                        </svg>
+                                    <Link href={`/products/${product.id}`} className="w-24 h-24 bg-gray-100 rounded-lg flex-shrink-0 flex items-center justify-center overflow-hidden">
+                                        <ProductImage
+                                            sku={product.sku}
+                                            name={product.name}
+                                            size="small"
+                                        />
                                     </Link>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-start justify-between gap-4">

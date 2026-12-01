@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/app/components/landing/Header';
 import AddToCartButton from '@/app/components/shop/AddToCartButton';
+import ProductImage from '@/app/components/shop/ProductImage';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,17 +91,13 @@ export default async function ProductPage({
 
                         {/* Image */}
                         <div className="flex flex-col gap-4">
-                            <div className="aspect-square bg-gray-100 rounded-xl flex items-center justify-center">
-                                <svg className="w-24 h-24 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth={1.5} />
-                                    <circle cx="8.5" cy="8.5" r="1.5" strokeWidth={1.5} />
-                                    <path d="M21 15l-5-5L5 21" strokeWidth={1.5} />
-                                </svg>
-                            </div>
-                            <div className="flex gap-3">
-                                <div className="w-20 h-20 bg-gray-100 rounded-lg border-2 border-blue-600"></div>
-                                <div className="w-20 h-20 bg-gray-100 rounded-lg border-2 border-transparent"></div>
-                                <div className="w-20 h-20 bg-gray-100 rounded-lg border-2 border-transparent"></div>
+                            <div className="aspect-square bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden">
+                                <ProductImage
+                                    sku={product.sku}
+                                    name={product.name}
+                                    size="large"
+                                    className="rounded-xl"
+                                />
                             </div>
                         </div>
 
