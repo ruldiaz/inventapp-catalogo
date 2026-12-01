@@ -3,6 +3,9 @@
 import Pagination from '@/app/components/Pagination';
 import SearchBar from '@/app/components/SearchBar';
 import CategoryFilter from '@/app/components/CategoryFilter';
+import UserMenu from '@/app/components/shop/UserMenu';
+import CartIcon from '@/app/components/shop/CartIcon';
+import AddToCartButton from '@/app/components/shop/AddToCartButton';
 import { useProducts } from '@/app/hooks/useProducts';
 import type { Product } from '@/lib/types';
 
@@ -45,7 +48,19 @@ export default function Products() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-6">
+        <div className="min-h-screen bg-gray-50">
+            {/* Top bar */}
+            <div className="bg-white border-b border-gray-200">
+                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                    <h1 className="text-xl font-bold text-gray-900">inventapp</h1>
+                    <div className="flex items-center gap-4">
+                        <CartIcon />
+                        <UserMenu />
+                    </div>
+                </div>
+            </div>
+
+            <div className="p-6">
             <div className="max-w-7xl mx-auto">
                 {/* Header */}
                 <div className="mb-8">
@@ -95,12 +110,15 @@ export default function Products() {
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                         Marca
                                     </th>
+                                    <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">
+
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">
                                 {products.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                                        <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
                                             {searchTerm || selectedCategory ? (
                                                 <>
                                                     No se encontraron productos
@@ -144,6 +162,12 @@ export default function Products() {
                                             <td className="px-6 py-4 text-sm text-gray-600">
                                                 {product.brand || '-'}
                                             </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <AddToCartButton
+                                                    productId={product.id}
+                                                    stock={product.stock ?? 0}
+                                                />
+                                            </td>
                                         </tr>
                                     ))
                                 )}
@@ -160,6 +184,7 @@ export default function Products() {
                         />
                     )}
                 </div>
+            </div>
             </div>
         </div>
     );
