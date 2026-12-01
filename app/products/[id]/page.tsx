@@ -28,12 +28,13 @@ async function getProduct(id: string): Promise<Product | null> {
                 category,
                 brand
             FROM public."Product"
-            WHERE id = ${parseInt(id)}
+            WHERE id::text = ${id}
             AND "includeInCatalog" = true
             LIMIT 1
         `;
         return products[0] as Product || null;
-    } catch {
+    } catch (error) {
+        console.error('Error getting product:', error);
         return null;
     }
 }

@@ -1,13 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useCart } from '@/app/contexts/CartContext';
 
 export default function CartIcon() {
-    const { itemCount, toggleCart, isLoading } = useCart();
+    const { itemCount, isLoading } = useCart();
 
     return (
-        <button
-            onClick={toggleCart}
+        <Link
+            href="/cart"
             className="relative p-2 text-gray-600 hover:text-gray-900 transition-colors"
             aria-label="Carrito de compras"
         >
@@ -19,6 +20,6 @@ export default function CartIcon() {
                     {itemCount > 99 ? '99+' : itemCount}
                 </span>
             )}
-        </button>
+        </Link>
     );
 }

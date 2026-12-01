@@ -22,7 +22,7 @@ export async function GET(
                 brand,
                 "includeInCatalog"
             FROM public."Product"
-            WHERE id = ${parseInt(id)}
+            WHERE id::text = ${id}
             AND "includeInCatalog" = true
             LIMIT 1
         `;
