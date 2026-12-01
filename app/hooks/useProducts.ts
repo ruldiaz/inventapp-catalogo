@@ -12,7 +12,6 @@ export function useProducts(initialPage = 1, limit = PAGINATION.DEFAULT_LIMIT) {
     const [currentPage, setCurrentPage] = useState(initialPage);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('');
-    const isMounted = useRef(false);
     const abortControllerRef = useRef<AbortController | null>(null);
 
     const fetchProducts = useCallback(async (page: number, search: string, category: string) => {
@@ -37,7 +36,8 @@ export function useProducts(initialPage = 1, limit = PAGINATION.DEFAULT_LIMIT) {
             }
 
             const response = await fetch(`/api/products?${params}`, {
-                signal: abortControllerRef.current.signal
+                signal: abortControllerRef.current.signal,
+                cache: 'no-store'
             });
 
             const result = await response.json();
@@ -60,17 +60,15 @@ export function useProducts(initialPage = 1, limit = PAGINATION.DEFAULT_LIMIT) {
     }, [limit]);
 
     useEffect(() => {
-        if (!isMounted.current) {
-            isMounted.current = true;
-            fetchProducts(currentPage, searchTerm, selectedCategory);
-        }
+        fetchProducts(initialPage, '', '');
 
         return () => {
             if (abortControllerRef.current) {
                 abortControllerRef.current.abort();
             }
         };
-    }, [fetchProducts, currentPage, searchTerm, selectedCategory]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handlePageChange = (page: number) => {
         if (page >= 1 && page <= (pagination?.totalPages || 1)) {

@@ -42,3 +42,7 @@ next-env.d.ts
 
 # claude code
 .mcp.json
+
+# Truper images (too large for git)
+public/images/products/truper/
+downloads/
